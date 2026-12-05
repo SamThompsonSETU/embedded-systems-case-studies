@@ -1,0 +1,23 @@
+# Only track the four case studies
+/*
+!/.gitignore
+!/README.md
+!/Case_Study_1.5/
+!/Case_Study_2.5/
+!/Case_Study_3/
+!/Case_Study_4/
+
+# Build output (DAVE regenerates this when you build)
+Debug/
+Release/
+*.o
+*.d
+*.elf
+*.hex
+*.map
+*.lst
+*.siz
+*.log
+
+# Personal debugger settings
+*.jdebug.user

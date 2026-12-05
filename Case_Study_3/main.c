@@ -1,0 +1,99 @@
+/*
+ * main.c
+ *
+ *  Created on: 2026 Sep 23 12:29:52
+ *  Author: sover
+ *
+ *  Case Study 3 - RTOS Design #1: Round-Robin Scheduling
+ *  The Superloop BCM (Case Study 1) converted to CMSIS-RTOS (FreeRTOS).
+ *  BlowerSpeedCtrl and BlowerTest are now two threads of equal priority,
+ *  so the scheduler time-slices between them in round-robin fashion.
+ */
+
+#include "DAVE.h"                 //Declarations from DAVE Code Generation (includes SFR declaration)
+#include "BlowerSpeedCtrl.h"
+#include "BlowerTest.h"
+
+/* Thread priorities. Both osPriorityNormal = equal priority, round-robin.
+ * Starvation test: temporarily set one of these to osPriorityHigh. */
+#define BLOWER_CTRL_PRIORITY   osPriorityNormal
+#define BLOWER_TEST_PRIORITY   osPriorityNormal
+
+#define THREAD_STACK_SIZE      1024U   /* bytes per thread */
+
+osThreadId tid_BlowerSpeedCtrlThread;          // assigned ID for thread 1
+osThreadId tid_BlowerTestThread;               // assigned ID for thread 2
+
+// Thread definitions: function, priority, # of instances, stack size
+osThreadDef(runBlowerSpeedCtrl, BLOWER_CTRL_PRIORITY, 1, THREAD_STACK_SIZE);
+#ifdef TESTMODE
+osThreadDef(runBlowerTest, BLOWER_TEST_PRIORITY, 1, THREAD_STACK_SIZE);
+#endif
+
+/**
+
+ * @brief main() - Application entry point
+ *
+ * <b>Details of function</b><br>
+ * This routine is the application entry point. It is invoked by the device startup code. It is responsible for
+ * invoking the APP initialization dispatcher routine - DAVE_Init() and hosting the place-holder for user application
+ * code.
+ */
+
+int main(void)
+{
+  DAVE_STATUS_t status;
+
+  status = DAVE_Init();           /* Initialization of DAVE APPs  */
+
+  if (status != DAVE_STATUS_SUCCESS)
+  {
+    /* Placeholder for error handler code. The while loop below can be replaced with an user error handler. */
+    XMC_DEBUG("DAVE APPs initialization failed\n");
+
+    while(1U)
+    {
+    }
+  }
+
+  /* Make sure the kernel is initialised before creating threads
+   * (harmless if DAVE_Init() has already done it). */
+  osKernelInitialize();
+
+  tid_BlowerSpeedCtrlThread = osThreadCreate(osThread(runBlowerSpeedCtrl), NULL);
+
+#ifdef TESTMODE
+
+  /* Trigger the Blower Test application periodically only if operating in test mode. */
+
+  tid_BlowerTestThread = osThreadCreate(osThread(runBlowerTest), NULL);
+
+#endif
+
+  osKernelStart();                /* Start the scheduler - does not return if successful */
+
+  /* Only reached if the scheduler failed to start */
+  while(1U)
+  {
+    /* Enter sleep mode to reduce power.  Wake up on the next interrupt. */
+
+    __WFI();
+  }
+}
+
+/*
+ *
+ * Tick ISR for FreeRtos runtime tracing period if enabled.
+ * Called every 50 us by the FreeRtosTraceTick timer via FreeRtosTraceTickIsr.
+ *
+ */
+
+volatile uint32_t g_stat_timer_ticks;
+
+void FreeRtosTraceIsr( void )
+{
+
+  /* Increment the tick count used for FreeRTOS tracing. */
+
+  g_stat_timer_ticks++;
+}

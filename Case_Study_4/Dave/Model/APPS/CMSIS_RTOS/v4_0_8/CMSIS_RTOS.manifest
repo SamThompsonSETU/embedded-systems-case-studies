@@ -1,0 +1,190 @@
+package Model.APPS.CMSIS_RTOS.v4_0_8;
+
+/*
+ Copyright (c) 2016-2020, Infineon Technologies AG
+ All rights reserved.
+											
+ Redistribution and use in source and binary forms, with or without modification, are permitted provided that the
+ following conditions are met:
+																			 
+ Redistributions of source code must retain the above copyright notice, this list of conditions and the following
+ disclaimer.
+  
+ Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following
+ disclaimer in the documentation and/or other materials provided with the distribution.
+  
+ Neither the name of the copyright holders nor the names of its contributors may be used to endorse or promote
+ products derived from this software without specific prior written permission.
+																			 
+ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES,
+ INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE  FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+ SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ WHETHER IN CONTRACT, STRICT LIABILITY,OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+																			 
+ To improve the quality of the software, users are encouraged to share modifications, enhancements or bug fixes with
+ Infineon Technologies AG: dave@infineon.com. */
+
+
+/*************** Revision History **********************************************
+ Version        Date          Description
+
+ 4.0.2        21-Jun-2016   Initial version for DAVEv4.<br>
+ 
+ 4.0.4        25-Apr-2016   APP help documentation improved.<br>
+
+ 4.0.6        02-Jul-2019   Add Keil RTX5 and FreeRTOS implementation of CMSIS RTOS API.<br>
+ 4.0.8        08-May-2020   Update CMSIS RTOS FreeRTOS implementation to v10.3.1<br>
+ *******************************************************************************/
+// Import statements
+import ifx.davex.app.manifest.*
+
+class  CMSIS_RTOS extends CMSIS_RTOS_GUI {
+
+	 /* Note  : Following APP properties are mandatory and important */
+	 
+	 /* Begin : APP property section */
+	
+	/**
+	 * APP version
+	 * Format: a string with three digit separated by a dot.
+	 */
+	def version            = '4.0.8'
+	
+	/**
+	 * APP categories declaration. 
+	 * It is list of strings. Subcategories are separated by slash.
+	 * No limits on number of categories and subcategories depth.
+	 */
+	def categoriesDescription = ["System"] 
+
+	/** 
+	 * Minimum DAVE version required for this APP.
+	 * 
+	 * It is string with three digit separated by a dot.
+	 */
+	def minDaveVersion           = '4.1.2'
+	
+	/** 
+	 * Keywords used by search feature in APPs selection view
+	 * 
+	 * It is a list of string.
+	 */
+	def keywords      = ["RTOS", "CMSIS", "RTX", "ALL"]
+	
+	/** 
+	 * softwareIDs is used to declare which devices are compatible with this APP.
+	 * It is a map with key a string containing a pattern that shall match the SW id of
+	 * the device and as value the minimal version of the APP.
+	 */
+	
+    /** 
+     * Any step, any variant and any packages of XMC4x and XMC1x device 
+     **/
+	def softwareIDs       = [
+        "XMC4.8.*.*.*":"1.0.0",	 
+        "XMC4.7.*.*.*":"1.0.0",
+		"XMC4.5.*.*.*":"1.0.0",
+		"XMC4.4.*.*.*":"1.0.0",
+		"XMC4.3.*.*.*":"1.0.0",
+		"XMC4.2.*.*.*":"1.0.0",
+		"XMC4.1.*.*.*":"1.0.0",
+		"XMC1.4.*.*.*":"1.0.0",
+		"XMC1.3.*.*.*":"1.0.0",
+		"XMC1.2.*.*.*":"1.0.0",
+		"XMC1.1.*.*.*":"1.0.0"]
+	
+	/**
+	 * Singleton property:
+	 * When it is true the APP can be instantiated only once. 
+	 */
+	def singleton     = true
+
+
+	/**
+	 * initProvider property
+	 * It shall be true to add a call to <AppName>_Init() 
+	 */
+	def initProvider  = true
+	
+	/**
+	 * Deprecated APP
+	 * Set it to true to indicate that the APP shall be not used for new projects.
+	 */
+	def deprecated    = false
+	
+	/**
+	 * Sharable property.
+	 * It shall be true to allows multiple APPs to require the same instance of this APP.
+	 */
+	def sharable      = true
+
+	/**
+	 *  APP function description.
+	 */
+	def description = "The CMSIS_RTOS APP provides an adapter layer on top of specific RTOS \nimplantations to provide a standard CMSIS RTOS API."
+	
+	/* End   : APP property section */
+	
+	/* Begin : User APP property section */
+	MRequiredApp ra_keil_rtx_impl
+	MRequiredApp ra_keil_rtx5_impl
+	MRequiredApp ra_freertos_impl
+	/* End   : User APP property section */
+
+	/* APP Constructor */
+	public CMSIS_RTOS(DaveEnv daveEnv) {
+		ra_keil_rtx_impl = MRequiredApp("CMSIS_RTOS_RTX", "CMSIS_RTOS_RTX_0", RNOTSHARABLE, "4.0.2", MF({ gcombo_rtosSelection.value == "Keil RTX" }, Boolean))
+		ra_keil_rtx5_impl = MRequiredApp("CMSIS_RTOS_RTX5", "CMSIS_RTOS_RTX5_0", RNOTSHARABLE, "4.0.2", MF({ gcombo_rtosSelection.value == "Keil RTX5" }, Boolean))
+		ra_freertos_impl = MRequiredApp("FREERTOS", "FREERTOS_0", RNOTSHARABLE, "4.1.8", MF({ gcombo_rtosSelection.value == "FreeRTOS" }, Boolean))
+		
+		// Defines needed by FreeRTOS to implement CMSIS RTOS2 API
+		ra_freertos_impl.setVal(["gcheck_configSUPPORT_STATIC_ALLOCATION", "value"], MF({ true }, Boolean))
+		ra_freertos_impl.setVal(["gcheck_configSUPPORT_DYNAMIC_ALLOCATION", "value"], MF({ true }, Boolean))
+		ra_freertos_impl.setVal(["gcombo_configUSE_PREEMPTION", "value"], MF({ "Premptive" }, String))
+		ra_freertos_impl.setVal(["gcheck_configUSE_TIMERS", "value"], MF({ true }, Boolean))
+		ra_freertos_impl.setVal(["gcheck_configUSE_MUTEXES", "value"], MF({ true }, Boolean))
+		ra_freertos_impl.setVal(["gcheck_configUSE_RECURSIVE_MUTEXES", "value"], MF({ true }, Boolean))
+		ra_freertos_impl.setVal(["gcheck_configUSE_COUNTING_SEMAPHORES", "value"], MF({ true }, Boolean))
+		ra_freertos_impl.setVal(["gcheck_configUSE_TASK_NOTIFICATIONS", "value"], MF({ true }, Boolean))
+		ra_freertos_impl.setVal(["gcheck_configUSE_TRACE_FACILITY", "value"], MF({ true }, Boolean))
+		ra_freertos_impl.setVal(["gcombo_configUSE_PORT_OPTIMISED_TASK_SELECTION", "value"], MF({ "Generic" }, String))
+		ra_freertos_impl.setVal(["ginteger_configMAX_PRIORITIES", "value"], MF({ 56 }, Integer))
+		ra_freertos_impl.setVal(["gcheck_configCMSIS_COMPATIBILITY", "value"], MF({ true }, Boolean))
+		
+		// Defines that include FreeRTOS functions which implement CMSIS RTOS2 API
+		ra_freertos_impl.setVal(["gcheck_INCLUDE_vTaskDelay", "value"], MF({ true }, Boolean))
+		ra_freertos_impl.setVal(["gcheck_INCLUDE_vTaskDelayUntil", "value"], MF({ true }, Boolean))
+		ra_freertos_impl.setVal(["gcheck_INCLUDE_vTaskDelete", "value"], MF({ true }, Boolean))
+		ra_freertos_impl.setVal(["gcheck_INCLUDE_xTaskGetCurrentTaskHandle", "value"], MF({ true }, Boolean))
+		ra_freertos_impl.setVal(["gcheck_INCLUDE_xTaskGetSchedulerState", "value"], MF({ true }, Boolean))
+		ra_freertos_impl.setVal(["gcheck_INCLUDE_uxTaskGetStackHighWaterMark", "value"], MF({ true }, Boolean))
+		ra_freertos_impl.setVal(["gcheck_INCLUDE_uxTaskPriorityGet", "value"], MF({ true }, Boolean))
+		ra_freertos_impl.setVal(["gcheck_INCLUDE_vTaskPrioritySet", "value"], MF({ true }, Boolean))
+		ra_freertos_impl.setVal(["gcheck_INCLUDE_eTaskGetState", "value"], MF({ true }, Boolean))
+		ra_freertos_impl.setVal(["gcheck_INCLUDE_vTaskSuspend", "value"], MF({ true }, Boolean))
+		ra_freertos_impl.setVal(["gcheck_INCLUDE_xTimerPendFunctionCall", "value"], MF({ true }, Boolean))
+		ra_freertos_impl.setVal(["gcheck_INCLUDE_xEventGroupSetBitsFromISR", "value"], MF({ true }, Boolean))
+		ra_freertos_impl.setVal(["gcheck_INCLUDE_xSemaphoreGetMutexHolder", "value"], MF({ true }, Boolean))
+		
+	}
+	
+	// File Generation
+	def generateFiles(){
+		copy("FREERTOS/Include", "FREERTOS/Include")
+		copy("FREERTOS/Include1", "FREERTOS/Include1")
+		copy("FREERTOS/Source", "FREERTOS/Source")
+		copy("LICENSE.txt", "LICENSE.txt")
+		copy("cmsis_rtos.h", "cmsis_rtos.h")
+		copy("cmsis_rtos.c", "cmsis_rtos.c")
+		generate("cmsis_rtos_confh.tmpl", "cmsis_rtos_conf.h")
+		generate("cmsis_rtos_confc.tmpl", "cmsis_rtos_conf.c")
+		generate("cmsis_rtos_externh.tmpl", "cmsis_rtos_extern.h")
+	}
+	
+	/**
+	 * Add main code here
+	 */
+}
